@@ -1,6 +1,1563 @@
-git init
-git add .
-git commit -m "Sistema de Almoxarifado Flask"
-git branch -M main
-git remote add origin https://github.com/SEU_USUARIO/almoxarifado_app.git
-git push -u origin main
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gaia Almoxarifado 1.2</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/quagga@0.12.1/dist/quagga.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    
+    <style>
+        /* ========================================= */
+        /* BASE / LAYOUT */
+        /* ========================================= */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            flex-grow: 1;
+        }
+
+        /* ========================================= */
+        /* SIDEBAR (MENU) */
+        /* ========================================= */
+        .sidebar {
+            width: 250px;
+            background-color: #2c3e50; /* Azul escuro */
+            color: white;
+            padding: 0;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            transition: width 0.3s;
+        }
+        
+        .sidebar-menu-items {
+            flex-grow: 1; /* Permite que o menu principal cresça */
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #34495e;
+        }
+
+        .logo-image {
+            width: 50px;
+            height: 50px;
+            margin-bottom: 10px;
+            border-radius: 50%;
+            background-color: white;
+            /* Adicione a sua logo aqui, ou remova se não for usar */
+            content: url('./logo.png'); /* REFERÊNCIA AO SEU ARQUIVO DE LOGO */
+        }
+
+        .sidebar button {
+            background-color: transparent;
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            text-align: left;
+            width: 100%;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+            display: flex;
+            align-items: center;
+            font-size: 16px;
+        }
+
+        .sidebar button .material-icons {
+            margin-right: 10px;
+        }
+
+        .sidebar button:hover {
+            background-color: #34495e;
+        }
+
+        .sidebar button.active {
+            background-color: #007bff; /* Azul primário */
+            font-weight: bold;
+        }
+        
+        .sidebar-footer {
+            margin-top: auto; /* Empurra o footer para o final */
+            border-top: 1px solid #34495e;
+        }
+        
+        .sidebar-footer button {
+            background-color: #dc3545; /* Vermelho para Logout */
+        }
+        
+        .sidebar-footer button:hover {
+            background-color: #c82333;
+        }
+
+        /* ========================================= */
+        /* MAIN CONTENT */
+        /* ========================================= */
+        .main-content {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .tab-content h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 5px;
+            margin-bottom: 20px;
+        }
+
+        /* ========================================= */
+        /* CARDS / DASHBOARD */
+        /* ========================================= */
+        #dashboard-cards {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            flex: 1 1 200px;
+        }
+
+        .card h4 {
+            margin-top: 0;
+            color: #007bff;
+            font-size: 1em;
+        }
+
+        .card strong {
+            font-size: 2em;
+            color: #333;
+        }
+        
+        .alert-minimo {
+            background-color: #ffdddd; /* Vermelho claro para alertas */
+            border-left: 5px solid red;
+        }
+
+        /* ========================================= */
+        /* FORM / INPUTS */
+        /* ========================================= */
+        .form-section {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+
+        input[type="text"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 15px 0;
+            display: inline-block;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .input-group > div {
+            flex: 1;
+        }
+
+        /* ========================================= */
+        /* BUTTONS */
+        /* ========================================= */
+        .action-button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-right: 5px;
+            font-weight: 500;
+        }
+
+        .action-button:hover {
+            background-color: #0056b3;
+        }
+
+        .btn-danger {
+            background-color: #dc3545;
+        }
+
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+
+        .btn-approve {
+            background-color: #28a745;
+        }
+
+        .btn-approve:hover {
+            background-color: #1e7e34;
+        }
+
+        /* ========================================= */
+        /* TABLES (Data Display) */
+        /* ========================================= */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background-color: white;
+        }
+
+        .data-table th, .data-table td {
+            border: 1px solid #ddd;
+            padding: 12px 8px;
+            text-align: left;
+        }
+
+        .data-table th {
+            background-color: #f8f9fa;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .data-table tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+
+        .data-table tr:hover {
+            background-color: #e9ecef;
+        }
+
+        /* ========================================= */
+        /* MODALS */
+        /* ========================================= */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed; 
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4); 
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            width: 90%;
+            max-width: 600px;
+            position: relative;
+        }
+
+        .close-btn {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close-btn:hover, .close-btn:focus {
+            color: #000;
+            text-decoration: none;
+        }
+
+        /* ========================================= */
+        /* ESTOQUE / JOBS FILTER BAR */
+        /* ========================================= */
+        .filter-bar {
+            background-color: #e9ecef;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+        }
+        
+        .filter-bar .action-button {
+            flex-shrink: 0;
+            background-color: #6c757d;
+        }
+        
+        .filter-bar .action-button.active {
+            background-color: #007bff;
+        }
+
+        /* ========================================= */
+        /* LOGIN SCREEN */
+        /* ========================================= */
+        #login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #2c3e50, #007bff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 10000;
+        }
+
+        #login-box {
+            background-color: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            width: 300px;
+        }
+        
+        #login-box h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        #login-box input[type="text"], #login-box input[type="password"] {
+            width: calc(100% - 20px);
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: content-box;
+        }
+
+        #login-box button {
+            width: 100%;
+            padding: 10px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        #login-box button:hover {
+            background-color: #1e7e34;
+        }
+        
+        /* ========================================= */
+        /* SCANNER MODAL */
+        /* ========================================= */
+        #scanner-container {
+            width: 100%;
+            height: 300px;
+            margin-top: 20px;
+            border: 1px solid #ccc;
+            background-color: #333;
+        }
+        
+        #interactive.viewport {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        canvas {
+            max-width: 100%;
+        }
+        
+        /* Media Queries para Responsividade */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 70px; /* Minimiza a sidebar em telas menores */
+            }
+            .sidebar button span.material-icons {
+                margin-right: 0;
+            }
+            .sidebar button {
+                justify-content: center;
+            }
+            .sidebar button span:last-child {
+                display: none; /* Esconde o texto */
+            }
+            .main-content {
+                padding: 10px;
+            }
+            .sidebar-header h4 {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div id="login-box">
+        <h2>Gaia Cenografia</h2>
+        <p style="color: #6c757d;">Sistema de Gestão de Almoxarifado</p>
+        <input type="text" id="username" placeholder="Usuário" value="admin">
+        <input type="password" id="password" placeholder="Senha" value="Gaia@2025*">
+        <button onclick="handleLogin()">Login</button>
+        <p style="margin-top: 15px; font-size: 0.9em; color: #6c757d;">(Use 'visit' sem senha para acesso de consulta)</p>
+    </div>
+</div>
+
+<div id="main-app" class="container" style="display: none;">
+    
+    <div class="sidebar">
+        <div class="sidebar-menu-items">
+            <div id="tab-menu">
+                </div>
+        </div>
+        <div class="sidebar-footer">
+            <button onclick="handleLogout()">
+                <span class="material-icons">logout</span> Logout
+            </button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="dashboard" class="tab-content">
+            <h1><span class="material-icons">dashboard</span> Dashboard (Visão Geral)</h1>
+            <div id="dashboard-cards">
+                </div>
+            
+            <div class="input-group">
+                <div class="form-section" style="flex: 2;">
+                    <h4>Alertas de Requisição e Aprovação</h4>
+                    <div id="dash-requisitions-list"></div>
+                </div>
+                <div class="form-section" style="flex: 1;">
+                    <h4>Status de Conferência de NF</h4>
+                    <div id="dash-conferencia-list"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="estoque" class="tab-content">
+            <h1><span class="material-icons">inventory</span> Gestão de Estoque</h1>
+            
+            <div class="form-section">
+                <h2>Ações Rápidas por SKU/Cód. Barras</h2>
+                <div class="input-group">
+                    <input type="text" id="estoque-sku-input" placeholder="Escanear ou Digitar SKU" onkeyup="checkProductQuickView(this.value)">
+                    <button class="action-button" onclick="checkProductQuickView(document.getElementById('estoque-sku-input').value)">Consultar</button>
+                    <button class="action-button btn-approve" onclick="openScannerModal()">
+                        <span class="material-icons">qr_code_scanner</span> Câmera
+                    </button>
+                </div>
+                <p id="estoque-product-info" style="font-weight: bold; margin-top: -10px;">Produto não consultado.</p>
+                <button class="action-button btn-approve" onclick="quickAction('ENTRADA')">Entrada Rápida (+)</button>
+                <button class="action-button btn-danger" onclick="quickAction('SAIDA')">Saída Rápida (-)</button>
+                <button class="action-button" onclick="quickActionJobSimple()">Saída Rápida (Job)</button>
+            </div>
+            
+            <div class="form-section">
+                <h2>Pesquisa e Filtros</h2>
+                <div class="input-group">
+                    <input type="text" id="estoque-search-input" placeholder="Pesquisar por nome ou descrição" onkeyup="filterEstoqueList()">
+                </div>
+                <h2>Estoque por Grupo: <span id="estoque-current-group-display" style="color: #007bff;">Nenhum</span></h2>
+                <div id="estoque-groups-list" class="filter-bar">
+                    </div>
+            </div>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>SKU</th>
+                        <th>Nome</th>
+                        <th>Descrição</th>
+                        <th>Atual</th>
+                        <th>Mínimo</th>
+                        <th>Unidade</th>
+                        <th>Custo Unit.</th>
+                        <th>Custo Total</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="estoque-list-body">
+                    </tbody>
+            </table>
+        </div>
+        
+        <div id="cadastro" class="tab-content">
+            <h1><span class="material-icons">add_shopping_cart</span> Cadastro de Materiais e Grupos</h1>
+
+            <div class="input-group">
+                <div class="form-section" style="flex: 2;">
+                    <h2>Cadastro de Novo Produto</h2>
+                    <input type="text" id="cad-nome" placeholder="Nome do Produto/Item">
+                    <div class="input-group">
+                        <div><input type="text" id="cad-sku" placeholder="SKU Único (Ex: ELET001)"></div>
+                        <div><input type="text" id="cad-unidade" placeholder="Unidade (Ex: MT, PC, KG)"></div>
+                    </div>
+                    <div class="input-group">
+                        <div>
+                            <label for="cad-grupo">Grupo</label>
+                            <select id="cad-grupo"></select>
+                        </div>
+                        <div>
+                            <label for="cad-estoque-min">Estoque Mínimo</label>
+                            <input type="number" id="cad-estoque-min" placeholder="Estoque Mínimo (Ex: 100)">
+                        </div>
+                        <div>
+                            <label for="cad-quantidade-inicial">Qtd. Inicial (Entrada)</label>
+                            <input type="number" id="cad-quantidade-inicial" placeholder="Qtd. na Entrada Inicial" value="0">
+                        </div>
+                        <div>
+                            <label for="cad-valor-unit">Custo Unitário (R$)</label>
+                            <input type="number" id="cad-valor-unit" step="0.01" placeholder="Custo Unitário (Ex: 3.50)">
+                        </div>
+                    </div>
+                    <textarea id="cad-descricao" placeholder="Descrição detalhada (opcional)"></textarea>
+              “      <button class="action-button btn-approve" onclick="saveCadastro()">Salvar Novo Produto</button>
+                </div>
+
+                <div class="form-section" style="flex: 1;">
+                    <h2>Gestão de Grupos</h2>
+                    <h4>Adicionar Grupo</h4>
+                    <input type="text" id="new-group-name" placeholder="Nome do Novo Grupo">
+                    <button class="action-button" onclick="addGroup()">Adicionar Grupo</button>
+                    
+                    <h4 style="margin-top: 20px;">Excluir Grupo</h4>
+                    <select id="group-to-delete-select"></select>
+                    <button class="action-button btn-danger" onclick="deleteGroup()">Excluir Grupo</button>
+                    <p style="font-size: 0.8em; color: #dc3545;">(Apenas grupos vazios podem ser excluídos)</p>
+                </div>
+            </div>
+        </div>
+        
+        <div id="requisicao" class="tab-content">
+            <h1><span class="material-icons">assignment</span> Requerimento / Alertas</h1>
+            
+            <div class="input-group">
+                <div class="form-section" style="flex: 1;">
+                    <h2>🚨 Estoque Abaixo do Mínimo</h2>
+                    <div id="minimo-alert-list">
+                        </div>
+                </div>
+                <div class="form-section" style="flex: 1;">
+                    <h2>🚧 Divergências de Conferência Pendentes</h2>
+                    <div id="divergence-alert-list">
+                         </div>
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <h2>Requisições de Saída</h2>
+                <div id="requisition-list-body">
+                    </div>
+                <button class="action-button btn-approve" onclick="submitRequisition()" style="margin-top: 10px;">Simular Nova Requisição</button>
+            </div>
+        </div>
+        
+        <div id="jobs" class="tab-content">
+            <h1><span class="material-icons">construction</span> Gestão de Jobs e Custo</h1>
+            
+            <div class="form-section">
+                <h2>Jobs Ativos</h2>
+                <div id="jobs-groups-container" class="filter-bar" style="margin-bottom: 10px;">
+                    </div>
+                
+                <input type="text" id="new-job-name" placeholder="Nome do Novo Job (Ex: Job Rio de Janeiro)">
+                <button class="action-button" onclick="addJob()">Criar Novo Job</button>
+            </div>
+
+            <div id="job-detail-view" class="form-section" style="display: none;">
+                <h2 style="border-bottom: 1px solid #ccc; padding-bottom: 5px;">Detalhes do Job: <span id="current-job-name-detail"></span></h2>
+                
+                <div class="input-group" style="margin-bottom: 20px;">
+                    <button class="action-button btn-danger" onclick="openJobActionModal('FINALIZAR')">Finalizar Job</button>
+                    <button class="action-button" onclick="openJobActionModal('RETORNO')">Registrar Retorno</button>
+                </div>
+                
+                <h4>Movimentações e Custos</h4>
+                <div id="job-logs-list">
+                    </div>
+            </div>
+        </div>
+        
+        <div id="conferencia" class="tab-content">
+            <h1><span class="material-icons">verified</span> Conferência de Entrada (NF / Romaneio)</h1>
+            
+            <div class="form-section">
+                <h2>Dados da Nota / Romaneio</h2>
+                <div class="input-group">
+                    <input type="text" id="conf-fornecedor" placeholder="Fornecedor">
+                    <input type="text" id="conf-nf-romaneio" placeholder="NF / Romaneio Nº">
+                </div>
+
+                <h2>Registro de Item</h2>
+                <div class="input-group">
+                    <div><input type="text" id="conf-sku-input" placeholder="SKU/Cód. Barras" onkeyup="checkProductConferencia(this.value)"></div>
+                    <div><input type="number" id="conf-qtd-nota" placeholder="Qtd. na Nota"></div>
+                    <div><input type="number" id="conf-valor-nota" step="0.01" placeholder="Custo Unit. Nota"></div>
+                    <div>
+                        <select id="conf-destino-job">
+                            <option value="">Destino: Estoque</option>
+                            </select>
+                    </div>
+                    <div><input type="number" id="conf-qtd-chegou" placeholder="Qtd. Conferida"></div>
+                    <button class="action-button btn-approve" onclick="addItemConferencia()">Adicionar</button>
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <h2>Itens em Conferência</h2>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Nome</th>
+                            <th>Qtd. NF</th>
+                            <th>Custo Unit.</th>
+                            <th>Qtd. Conf.</th>
+                            <th>Destino</th>
+                            <th>Divergência</th>
+                            <th>Obs.</th>
+                        </tr>
+                    </thead>
+                    <tbody id="conferencia-list-body">
+                        </tbody>
+                </table>
+                <textarea id="conf-observacao-geral" placeholder="Observações Gerais da Conferência (Opcional)" style="margin-top: 15px;"></textarea>
+                <button class="action-button btn-approve" onclick="processarConferencia()" style="margin-top: 10px;">Processar Conferência e Atualizar Estoque</button>
+            </div>
+        </div>
+        
+        <div id="notas-arquivos" class="tab-content">
+            <h1><span class="material-icons">folder</span> Notas e Arquivos (Documentos)</h1>
+            
+            <div class="input-group">
+                <div class="form-section" style="flex: 2;">
+                    <h2>Navegação de Arquivos: <span id="current-folder-display" style="color: #007bff;">Raiz</span></h2>
+                    <div id="current-folder-view" style="padding: 10px; border: 1px solid #ccc; min-height: 150px; background-color: #f9f9f9;">
+                        </div>
+                </div>
+
+                <div class="form-section" style="flex: 1;">
+                    <h2>Upload e Criação</h2>
+                    <h4>Criar Pasta</h4>
+                    <input type="text" id="new-folder-name" placeholder="Nome da Nova Pasta">
+                    <button class="action-button" onclick="createFolder()">Criar Pasta</button>
+                    
+                    <h4 style="margin-top: 20px;">Upload de Arquivo</h4>
+                    <input type="file" id="upload-file-input" style="padding: 3px;">
+                    <button class="action-button" onclick="uploadFile()">Fazer Upload</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="auditoria" class="tab-content">
+            <h1><span class="material-icons">receipt_long</span> Auditoria (Log de Movimentações)</h1>
+
+            <div class="form-section">
+                <h2>Filtros</h2>
+                <div class="input-group">
+                    <div>
+                        <label for="audit-start-date">De:</label>
+                        <input type="date" id="audit-start-date">
+                    </div>
+                    <div>
+                        <label for="audit-end-date">Até:</label>
+                        <input type="date" id="audit-end-date">
+                    </div>
+                    <button class="action-button" onclick="filterAuditLogs()" style="align-self: flex-end;">Aplicar Filtro de Data</button>
+                </div>
+                
+                <h4 style="margin-top: 20px;">Filtrar por Tipo de Movimentação:</h4>
+                <div id="audit-groups-summary" class="filter-bar">
+                    </div>
+            </div>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Data/Hora</th>
+                        <th>Tipo</th>
+                        <th>Usuário</th>
+                        <th>Produto</th>
+                        <th>Qtd. (Mov)</th>
+                        <th>Custo Total</th>
+                        <th>Motivo / Job</th>
+                    </tr>
+                </thead>
+                <tbody id="audit-logs-body">
+                    </tbody>
+            </table>
+        </div>
+
+        <div id="fechamento" class="tab-content">
+            <h1><span class="material-icons">analytics</span> Fechamento e Relatórios Finais</h1>
+            
+            <div class="form-section">
+                <h2>Relatórios de Jobs Fechados</h2>
+                <div class="input-group">
+                    <select id="fechamento-job-select" onchange="generateJobReport()">
+                        </select>
+                    <button class="action-button" onclick="generateJobReport()">Gerar Relatório</button>
+                </div>
+                
+                <div id="job-fechamento-detail" style="margin-top: 20px; padding: 10px; border: 1px dashed #ccc;">
+                    </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+
+<div id="modal-edit-product" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="document.getElementById('modal-edit-product').style.display = 'none'">&times;</span>
+        <h2>Editar Produto: <span id="edit-prod-name-display" style="color: #007bff;"></span> (<span id="edit-prod-sku-display"></span>)</h2>
+        
+        <div class="form-section">
+            <h4>Registro de Alteração (Obrigatório)</h4>
+            <input type="text" id="edit-motivo" placeholder="Motivo da Alteração (Ex: Ajuste de Balanço, Cotação Nova, etc.)">
+        </div>
+
+        <div class="form-section">
+            <h4>Ajustes</h4>
+            <div class="input-group">
+                <div>
+                    <label>Novo Custo Unitário (R$)</label>
+                    <input type="number" id="edit-valor-unit" step="0.01">
+                </div>
+                <div>
+                    <label>Ajuste de Estoque (+/-)</label>
+                    <input type="number" id="edit-estoque-ajuste">
+                </div>
+                <div>
+                    <label>Novo Estoque Mínimo</label>
+                    <input type="number" id="edit-estoque-min">
+                </div>
+            </div>
+        </div>
+        
+        <button class="action-button btn-approve" onclick="saveEditedProduct()">Salvar Alterações</button>
+        <button class="action-button btn-danger" onclick="inactivateProductFinal()">Inativar Produto</button>
+    </div>
+</div>
+
+<div id="modal-job-action" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="document.getElementById('modal-job-action').style.display = 'none'">&times;</span>
+        <h2 id="modal-job-action-title"></h2>
+        <h4 style="color: #007bff;">Job: <span id="modal-job-name-display"></span></h4>
+        
+        <div id="job-action-content" class="form-section">
+            </div>
+    </div>
+</div>
+
+<div id="modal-scanner" class="modal">
+    <div class="modal-content" style="max-width: 450px; text-align: center;">
+        <span class="close-btn" onclick="closeScannerModal()">&times;</span>
+        <h2>Leitura por Câmera</h2>
+        <p>Posicione o código de barras no centro da tela.</p>
+        <div id="scanner-container">
+            <div id="interactive" class="viewport"></div>
+        </div>
+        <button class="action-button btn-danger" onclick="closeScannerModal()" style="margin-top: 20px;">Fechar Scanner</button>
+    </div>
+</div>
+
+
+<script>
+// =================================================================
+// 0. CONFIGURAÇÃO E INICIALIZAÇÃO DO FIREBASE
+// =================================================================
+
+const firebaseConfig = {
+    // SUAS CHAVES FORNECIDAS AQUI
+    apiKey: "AIzaSyCZi_XvNK1PeaxoztljaKFxn5SaQF7j4ao",
+    authDomain: "gaia-almoxarifado.firebaseapp.com",
+    databaseURL: "https://gaia-almoxarifado-default-rtdb.firebaseio.com",
+    projectId: "gaia-almoxarifado",
+    storageBucket: "gaia-almoxarifado.firebasestorage.app",
+    messagingSenderId: "116610201534",
+    appId: "1:116610201534:web:6ea8f1f4452015114aebef",
+    measurementId: "G-K8706DHP2W"
+};
+
+// ** INICIALIZAÇÃO ATIVA **
+firebase.initializeApp(firebaseConfig); 
+const db = firebase.firestore(); 
+
+// Variáveis de Controle e Configuração 
+const USERS = {
+    'admin': 'Gaia@2025*',
+    'visit': '' 
+};
+
+const MENU_ITEMS = [
+    { id: 'dashboard', text: 'Dashboard', icon: 'dashboard', access: ['admin', 'visit'] },
+    { id: 'estoque', text: 'Estoque', icon: 'inventory', access: ['admin', 'visit'] },
+    { id: 'cadastro', text: 'Cadastro', icon: 'add_shopping_cart', access: ['admin'] },
+    { id: 'requisicao', text: 'Requerimento', icon: 'assignment', access: ['admin', 'visit'] },
+    { id: 'jobs', text: 'Jobs / Saída', icon: 'construction', access: ['admin'] },
+    { id: 'conferencia', text: 'Conferência', icon: 'verified', access: ['admin'] },
+    { id: 'notas-arquivos', text: 'Notas / Docs', icon: 'folder', access: ['admin', 'visit'] },
+    { id: 'auditoria', text: 'Auditoria', icon: 'receipt_long', access: ['admin'] },
+    { id: 'fechamento', text: 'Fechamento', icon: 'analytics', access: ['admin', 'visit'] },
+];
+
+let currentUser = null;
+let isAdmin = false;
+let currentJobKey = null; 
+let currentFilterGroup = 'TODOS';
+let currentProductForEditing = null;
+let currentProductForQuickAction = null;
+let itensEmConferencia = [];
+let isScanning = false; // Flag para controlar o scanner
+
+// Lista local para cache de todos os produtos e grupos (otimização de leitura)
+let allProductsCache = [];
+let allGroupsCache = [];
+
+// =================================================================
+// FUNÇÕES DE ACESSO AO BANCO DE DADOS (FIREBASE ASSUMIDO)
+// =================================================================
+
+function getCurrentDateTime() {
+    const now = new Date();
+    return now.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+}
+
+/**
+ * Funções CRUD básicas usando as collections. 
+ * Se o Firebase não estiver inicializado, estas funções FALHARÃO (mas já ativamos a inicialização).
+ */
+async function getCollection(collectionName, queryFn = null) {
+    try {
+        let collectionRef = db.collection(collectionName);
+        if (queryFn) {
+            collectionRef = queryFn(collectionRef);
+        }
+        const snapshot = await collectionRef.get();
+        const data = snapshot.docs.map(doc => ({ ...doc.data(), keyId: doc.id }));
+        return data;
+    } catch (error) {
+        // Se a coleção não existir, o Firestore retorna um erro. Trata para evitar crash.
+        if (error.code === 'not-found' || error.message.includes('No document to reference')) {
+            console.warn(`Aviso: Coleção '${collectionName}' não encontrada ou vazia no Firestore.`);
+            return [];
+        }
+        console.error("Erro ao buscar dados da coleção", collectionName, error);
+        alert(`Erro grave ao carregar ${collectionName}. Verifique suas regras de segurança no Firebase.`);
+        return [];
+    }
+}
+
+async function saveItem(collectionName, item) {
+    try {
+        const itemToSave = { ...item };
+        delete itemToSave.keyId; // Remove keyId para evitar salvar no objeto
+        
+        if (item.keyId) {
+            // Atualiza
+            await db.collection(collectionName).doc(item.keyId).set(itemToSave, { merge: true });
+            return { ...itemToSave, keyId: item.keyId };
+        } else {
+            // Cria novo
+            const docRef = await db.collection(collectionName).add(itemToSave);
+            return { ...itemToSave, keyId: docRef.id };
+        }
+    } catch (error) {
+        console.error("Erro ao salvar item:", error);
+        alert(`Erro ao salvar item em ${collectionName}. Verifique permissões/regras.`);
+    }
+}
+
+async function logTransaction(type, sku, quantity, value, motive, jobInfo = {}) {
+    try {
+        const product = allProductsCache.find(p => p.sku === sku);
+        const log = {
+            dateTime: getCurrentDateTime(),
+            user: currentUser,
+            type: type,
+            sku: sku,
+            productName: product ? product.nome : 'N/A',
+            quantity: quantity,
+            value: value, 
+            motive: motive,
+            jobId: jobInfo.jobId || null,
+            jobName: jobInfo.jobName || null
+        };
+        await db.collection('auditLogs').add(log);
+    } catch (error) {
+        console.error("Erro ao registrar log:", error);
+    }
+}
+
+// Função de cache centralizada (otimização)
+async function refreshCache() {
+    allProductsCache = await getCollection('products');
+    const groups = await getCollection('groups');
+    allGroupsCache = groups.map(g => g.name);
+}
+
+
+// =================================================================
+// FUNÇÕES DE NAVEGAÇÃO E ACESSO
+// =================================================================
+
+function handleLogin() {
+    const user = document.getElementById('username').value.toLowerCase();
+    const pass = document.getElementById('password').value;
+    
+    // Verificação de credenciais locais (MOCK de login, não usa Auth do Firebase)
+    if (user === 'visit' && pass === '') {
+        currentUser = user;
+        isAdmin = false;
+    } else if (USERS[user] === pass) {
+        currentUser = user;
+        isAdmin = (user === 'admin');
+    } else {
+        return alert('Credenciais inválidas.');
+    }
+
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('main-app').style.display = 'flex';
+    
+    // Inicializa o cache e carrega a primeira aba
+    refreshCache().then(() => {
+        renderSidebarMenu();
+        switchTab('dashboard');
+    }).catch(error => {
+        alert("Erro fatal na conexão com o Firestore. Verifique suas regras de segurança ou se as coleções iniciais existem.");
+        console.error("Erro no refreshCache:", error);
+        // Volta para tela de login em caso de falha de conexão
+        document.getElementById('login-screen').style.display = 'flex';
+        document.getElementById('main-app').style.display = 'none';
+    });
+}
+
+function handleLogout() {
+    if (confirm("Tem certeza que deseja fazer logout?")) {
+        currentUser = null;
+        isAdmin = false;
+        document.getElementById('main-app').style.display = 'none';
+        document.getElementById('login-screen').style.display = 'flex';
+        // Limpa inputs de login (opcional)
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+    }
+}
+
+function renderSidebarMenu() {
+    const menuContainer = document.getElementById('tab-menu');
+    menuContainer.innerHTML = ''; 
+    
+    const header = document.createElement('div');
+    header.className = 'sidebar-header';
+    header.innerHTML = `
+        <img src="logo.png" alt="Logo Gaia" class="logo-image">
+        <h4 style="color: white; margin: 0;">Gaia Cenografia</h4>
+    `;
+    menuContainer.appendChild(header);
+
+    MENU_ITEMS.forEach(item => {
+        if (item.access.includes(currentUser)) {
+            const button = document.createElement('button');
+            button.innerHTML = `<span class="material-icons">${item.icon}</span> <span>${item.text}</span>`;
+            button.onclick = () => switchTab(item.id);
+            button.id = `btn-${item.id}`;
+            menuContainer.appendChild(button);
+        }
+    });
+}
+
+function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    document.querySelectorAll('.sidebar button').forEach(btn => btn.classList.remove('active'));
+
+    document.getElementById(tabId).classList.add('active');
+    document.getElementById(`btn-${tabId}`).classList.add('active');
+    
+    // Funções de Inicialização
+    if (tabId === 'dashboard') loadDashboard();
+    if (tabId === 'estoque') loadEstoque();
+    if (tabId === 'cadastro') loadCadastro();
+    if (tabId === 'requisicao') loadRequisicao();
+    if (tabId === 'jobs') loadJobs();
+    if (tabId === 'conferencia') loadConferencia();
+    if (tabId === 'notas-arquivos') loadNotasArquivos();
+    if (tabId === 'auditoria') loadAuditoria();
+    if (tabId === 'fechamento') loadFechamento();
+
+    if (!isAdmin) {
+        applyVisitorRestrictions(tabId);
+    }
+}
+
+function applyVisitorRestrictions(tabId) {
+    const restrictedTabs = ['cadastro', 'conferencia', 'jobs']; // 'auditoria' e 'fechamento' permanecem visíveis para visit
+    if (restrictedTabs.includes(tabId)) {
+        const tabElement = document.getElementById(tabId);
+        if (tabElement) {
+            tabElement.innerHTML = '<h1>Acesso Negado</h1><p>Esta aba é restrita a usuários Administradores.</p>';
+        }
+        return;
+    }
+    // Restrições de botão na aba de estoque (ações rápidas de entrada/saída)
+    if (tabId === 'estoque') {
+        document.querySelectorAll('#estoque button').forEach(btn => {
+            if (btn.textContent.includes('Entrada Rápida') || btn.textContent.includes('Saída Rápida') || btn.textContent.includes('Saída Rápida (Job)')) {
+                btn.disabled = true;
+                btn.style.opacity = 0.5;
+            }
+        });
+    }
+}
+
+
+// =================================================================
+// 2. DASHBOARD
+// =================================================================
+
+async function loadDashboard() {
+    await refreshCache();
+    const products = allProductsCache;
+    const jobs = await getCollection('jobs');
+    const requisitions = await getCollection('requisitions');
+    const docs = await getCollection('docs');
+    
+    const produtosAtivos = products.filter(p => p.active).length;
+    const abaixoMinimo = products.filter(p => p.active && p.estoqueAtual < p.estoqueMinimo).length;
+    const jobsAtivos = jobs.filter(j => j.status === 'ATIVO').length;
+    
+    // Mock simples de contagem de jobs fechados no mês (necessitaria de query avançada no Firestore real)
+    const jobsFechadosMes = jobs.filter(j => j.status === 'FECHADO' && j.dateClosed && new Date(j.dateClosed).getMonth() === new Date().getMonth()).length;
+    
+    const conferenciasPendentes = docs.filter(d => d.type === 'CONFERENCIA_PENDENTE').length;
+
+    document.getElementById('dashboard-cards').innerHTML = `
+        <div class="card panel"><h4>Produtos Ativos (SKUs)</h4><p><strong>${produtosAtivos}</strong></p></div>
+        <div class="card panel ${abaixoMinimo > 0 ? 'alert-minimo' : ''}"><h4>Abaixo do Mínimo</h4><p><strong>${abaixoMinimo}</strong></p></div>
+        <div class="card panel"><h4>Jobs Ativos</h4><p><strong>${jobsAtivos}</strong></p></div>
+   	 });
+    
+    logsListDiv.innerHTML += `</tbody></table>`;
+    logsListDiv.innerHTML += `<h4 style="margin-top: 15px;">Custo Total Acumulado: R$ ${totalCost.toFixed(2)}</h4>`;
+}
+
+function openJobActionModal(actionType) {
+    if (!currentJobKey) return alert('Selecione um Job ativo primeiro.');
+
+    const jobName = document.getElementById('current-job-name-detail').textContent;
+    document.getElementById('modal-job-name-display').textContent = jobName;
+    const content = document.getElementById('job-action-content');
+    
+    if (actionType === 'FINALIZAR') {
+        document.getElementById('modal-job-action-title').textContent = 'Finalizar e Arquivar Job';
+        content.innerHTML = `
+            <p>Ao finalizar, o Job será movido para a aba **Fechamento** e não poderá mais receber saídas.</p>
+            <input type="text" id="fech-rel-name" placeholder="Nome do Relatório Final (Opcional)">
+            <button class="action-button btn-danger" onclick="finalizeJob('${currentJobKey}')">Confirmar Fechamento</button>
+        `;
+    } else if (actionType === 'RETORNO') {
+        document.getElementById('modal-job-action-title').textContent = 'Registrar Retorno de Material';
+        content.innerHTML = `
+            <input type="text" id="ret-sku" placeholder="SKU do Item Retornado">
+            <input type="number" id="ret-qtd" placeholder="Quantidade Retornada">
+            <input type="text" id="ret-motive" placeholder="Motivo do Retorno">
+            <button class="action-button btn-approve" onclick="processJobReturn('${currentJobKey}')">Registrar Retorno</button>
+        `;
+    }
+    document.getElementById('modal-job-action').style.display = 'flex';
+}
+
+async function finalizeJob(jobKeyId) {
+    const jobs = await getCollection('jobs');
+    const job = jobs.find(j => j.keyId === jobKeyId);
+    if (!job) return;
+
+    job.status = 'FECHADO';
+    job.dateClosed = getCurrentDateTime(); // Marca a data de fechamento
+    await saveItem('jobs', job);
+    
+    await logTransaction('JOB_FECHAMENTO', '', 0, 0, `Job ${job.name} finalizado e movido para Fechamento.`, { jobId: jobKeyId, jobName: job.name });
+
+    currentJobKey = null;
+    document.getElementById('modal-job-action').style.display = 'none';
+    await refreshCache();
+    loadJobs();
+    alert(`Job ${job.name} fechado e arquivado com sucesso!`);
+    loadFechamento(); 
+}
+
+async function processJobReturn(jobKeyId) {
+    const jobs = await getCollection('jobs');
+    const job = jobs.find(j => j.keyId === jobKeyId);
+    const sku = document.getElementById('ret-sku').value.toUpperCase().trim();
+    const qtd = parseInt(document.getElementById('ret-qtd').value);
+    const motive = document.getElementById('ret-motive').value.trim();
+
+    if (!sku || isNaN(qtd) || qtd <= 0 || !motive) return alert('SKU, Quantidade válida e Motivo são obrigatórios.');
+    
+    const product = allProductsCache.find(p => p.sku === sku);
+    if (!product) return alert('Produto não encontrado.');
+
+    // 1. Atualiza Estoque (Retorno é Entrada no Estoque)
+    product.estoqueAtual += qtd;
+    await saveItem('products', product);
+
+    // 2. Loga a transação (movimento positivo no log)
+    await logTransaction('RETORNO_JOB', sku, qtd, product.valorUnitario, `Retorno de material do Job ${job.name}. Motivo: ${motive}`, { jobId: jobKeyId, jobName: job.name });
+
+    alert(`Retorno de ${qtd} de ${sku} registrado. Custo do Job será recalculado.`);
+    document.getElementById('modal-job-action').style.display = 'none';
+    await refreshCache();
+    viewJobMovement(jobKeyId);
+    loadEstoque();
+}
+
+async function addJob() {
+    const jobName = document.getElementById('new-job-name').value.trim();
+    if (!jobName) return alert('Nome do Job é obrigatório.');
+    
+    const newJob = { name: jobName, status: 'ATIVO', dateCreated: getCurrentDateTime() };
+    const savedJob = await saveItem('jobs', newJob);
+    await logTransaction('JOB_CRIACAO', jobName, 1, 0, `Novo Job criado.`, { jobId: savedJob.keyId, jobName: jobName });
+    alert(`Job "${jobName}" criado!`);
+    document.getElementById('new-job-name').value = '';
+    await refreshCache();
+    loadJobs();
+}
+
+// Funções de Ações Rápidas (3.2)
+
+function checkProductQuickView(sku) {
+    const product = allProductsCache.find(p => p.sku === sku.toUpperCase() && p.active);
+    currentProductForQuickAction = product;
+    const infoDisplay = document.getElementById('estoque-product-info');
+
+    if (product) {
+        infoDisplay.textContent = `${product.nome} | Estoque: ${product.estoqueAtual} ${product.unidade} | Custo Unit.: R$ ${product.valorUnitario.toFixed(2)}`;
+    } else {
+        infoDisplay.textContent = 'Produto não encontrado.';
+    }
+}
+
+async function quickAction(type) {
+    if (!currentProductForQuickAction) return alert('Consulte um produto válido primeiro.');
+    const qtd = prompt(`Digite a quantidade para ${type} (Ação Rápida):`);
+    const quantity = parseInt(qtd);
+
+    if (isNaN(quantity) || quantity <= 0) return alert('Quantidade inválida.');
+    
+    const motive = prompt(`Motivo da ${type} (Obrigatório):`);
+    if (!motive) return alert('O motivo é obrigatório.');
+
+    const product = currentProductForQuickAction;
+    let finalQtd = type === 'SAIDA' ? quantity * -1 : quantity;
+
+    if (type === 'SAIDA' && product.estoqueAtual + finalQtd < 0) {
+        return alert('Estoque insuficiente para esta saída.');
+    }
+
+    product.estoqueAtual += finalQtd;
+    await saveItem('products', product);
+
+    await logTransaction(`QUICK_${type}`, product.sku, finalQtd, product.valorUnitario, `Ação Rápida: ${motive} por ${currentUser}`);
+    
+    alert(`${Math.abs(finalQtd)} ${product.unidade} de ${product.nome} processados.`);
+    await refreshCache();
+    loadEstoque(); 
+}
+
+async function quickActionJobSimple() {
+     if (!currentProductForQuickAction) return alert('Consulte um produto válido primeiro.');
+     const jobName = prompt('Digite o NOME EXATO do Job de destino (ATIVO):');
+     if (!jobName) return;
+     
+     const qtd = prompt(`Digite a quantidade para SAÍDA para o Job ${jobName}:`);
+     const quantity = parseInt(qtd);
+     if (isNaN(quantity) || quantity <= 0) return alert('Quantidade inválida.');
+
+     const motive = prompt(`Motivo da Saída para o Job (Obrigatório):`);
+     if (!motive) return alert('O motivo é obrigatório.');
+
+     const product = currentProductForQuickAction;
+     if (product.estoqueAtual - quantity < 0) {
+         return alert('Estoque insuficiente para esta saída para Job.');
+     }
+     
+     const jobs = await getCollection('jobs');
+     const job = jobs.find(j => j.name === jobName && j.status === 'ATIVO');
+     if (!job) return alert('Job não encontrado ou não está ativo.');
+
+    // 1. Remove do Estoque (Saída = movimento negativo para o estoque)
+    product.estoqueAtual -= quantity;
+    await saveItem('products', product);
+
+    // 2. Loga a transação (movimento negativo para a auditoria de estoque)
+    await logTransaction(`SAIDA_JOB`, product.sku, quantity * -1, product.valorUnitario, `Saída Rápida para Job. Motivo: ${motive}`, { jobId: job.keyId, jobName: job.name });
+     
+    alert(`${quantity} ${product.unidade} de ${product.nome} atribuídos ao Job ${jobName}.`);
+    await refreshCache();
+    loadEstoque();
+}
+
+
+// =================================================================
+// 9. AUDITORIA
+// =================================================================
+
+async function loadAuditoria() {
+    // Carrega todos os logs por padrão
+    const allLogs = await getCollection('auditLogs');
+    
+    // Lista de tipos de movimentação para filtro
+    const uniqueTypes = [...new Set(allLogs.map(l => l.type))].sort();
+    renderAuditTypeFilter(uniqueTypes);
+    
+    renderAuditDetail(allLogs.reverse());
+}
+
+async function filterAuditLogs() {
+    const allLogs = await getCollection('auditLogs'); 
+    const startDate = document.getElementById('audit-start-date').value;
+    const endDate = document.getElementById('audit-end-date').value;
+
+    let logsFilteredByDate = allLogs.filter(log => {
+        // Conversão de data (melhor usar Date() para precisão)
+        const datePart = log.dateTime.split(' ')[0]; // Pega a parte da data DD/MM/AAAA
+        const [day, month, year] = datePart.split('/');
+        const logDate = `${year}-${month}-${day}`; // Formato YYYY-MM-DD para comparação de string
+        
+        let match = true;
+        if (startDate) match = match && (logDate >= startDate);
+        if (endDate) match = match && (logDate <= endDate);
+        return match;
+    }).reverse();
+
+    const uniqueTypes = [...new Set(logsFilteredByDate.map(l => l.type))].sort();
+    renderAuditTypeFilter(uniqueTypes);
+
+    renderAuditDetail(logsFilteredByDate);
+}
+
+function renderAuditTypeFilter(types) {
+    const container = document.getElementById('audit-groups-summary');
+    container.innerHTML = types.map(type => 
+        `<button class="action-button" onclick="filterAuditByType('${type}')">${type}</button>`
+    ).join('');
+}
+
+let currentAuditLogs = []; // Cache para evitar nova busca após filtro de data
+async function filterAuditByType(type) {
+    if (!currentAuditLogs || currentAuditLogs.length === 0) {
+        currentAuditLogs = (await getCollection('auditLogs')).reverse();
+    }
+    
+    const filteredLogs = currentAuditLogs.filter(log => log.type === type);
+    renderAuditDetail(filteredLogs);
+}
+
+function renderAuditDetail(logs) {
+    const body = document.getElementById('audit-logs-body');
+    body.innerHTML = '';
+    logs.forEach(log => {
+        const row = body.insertRow();
+        row.insertCell().textContent = log.dateTime;
+        row.insertCell().textContent = log.type;
+        row.insertCell().textContent = log.user;
+        row.insertCell().textContent = `${log.sku} - ${log.productName}`;
+        
+        const qtdCell = row.insertCell();
+        qtdCell.textContent = log.quantity;
+        qtdCell.style.color = log.quantity < 0 ? 'red' : 'green';
+        
+        const cost = Math.abs(log.quantity) * log.value;
+        row.insertCell().textContent = `R$ ${cost.toFixed(2)}`;
+        row.insertCell().textContent = log.motive || log.jobName || 'N/A';
+    });
+}
+
+
+// =================================================================
+// 10. FECHAMENTO
+// =================================================================
+
+async function loadFechamento() {
+    const jobSelect = document.getElementById('fechamento-job-select');
+    const jobs = await getCollection('jobs');
+    
+    const closedJobs = jobs.filter(j => j.status === 'FECHADO');
+    
+    jobSelect.innerHTML = closedJobs.map(j => `<option value="${j.keyId}">${j.name} (Fechado em: ${j.dateClosed || 'N/A'})</option>`).join('');
+
+    if (closedJobs.length === 0) {
+        document.getElementById('fechamento-job-select').innerHTML = '<option value="">Nenhum Job Fechado</option>';
+        document.getElementById('job-fechamento-detail').innerHTML = '<p>Quando um job é fechado, ele aparece aqui para análise de custo final.</p>';
+    } else {
+        // Carrega o primeiro relatório por padrão
+        generateJobReport();
+    }
+}
+
+async function generateJobReport() {
+    const jobKeyId = document.getElementById('fechamento-job-select').value;
+    if (!jobKeyId) return;
+
+    const jobs = await getCollection('jobs');
+    const job = jobs.find(j => j.keyId === jobKeyId);
+    
+    // Consulta para logs do job (apenas o que afeta o custo)
+    const auditLogs = await getCollection('auditLogs', ref => ref.where('jobId', '==', jobKeyId).orderBy('dateTime', 'desc'));
+
+    let totalCost = 0;
+    const costByGroup = {};
+    const consumedProducts = {};
+
+    auditLogs.forEach(log => {
+        const product = allProductsCache.find(p => p.sku === log.sku);
+        const group = product ? product.grupo : 'Outros';
+        
+        // Custo da movimentação
+        let costValue = Math.abs(log.quantity) * log.value; 
+        
+        // Logica:
+        // SAIDA_JOB (-qtd) -> Aumenta custo do Job
+        // ENTRADA_CONFERENCIA_JOB (+qtd) -> Aumenta custo do Job
+        // RETORNO_JOB (+qtd) -> Diminui custo do Job
+
+        if (log.type === 'RETORNO_JOB') {
+            totalCost -= costValue; 
+        } else if (log.type.includes('_SAIDA') || log.type.includes('ENTRADA_CONFERENCIA_JOB')) {
+            totalCost += costValue;
+        }
+
+        // Soma por grupo 
+        if (!costByGroup[group]) {
+            costByGroup[group] = 0;
+        }
+        costByGroup[group] += (log.type === 'RETORNO_JOB' ? -costValue : costValue);
+        
+        // Quantidade consumida (apenas saídas líquidas)
+        if (log.type === 'SAIDA_JOB') {
+            if (!consumedProducts[log.sku]) {
+                consumedProducts[log.sku] = { name: log.productName, qtd: 0 };
+            }
+            consumedProducts[log.sku].qtd += Math.abs(log.quantity);
+        }
+        // Descontar retorno
+        if (log.type === 'RETORNO_JOB') {
+             if (consumedProducts[log.sku]) {
+                consumedProducts[log.sku].qtd -= Math.abs(log.quantity);
+            }
+        }
+    });
+    
+    let consumedList = '<ul>';
+    for (const sku in consumedProducts) {
+        if (consumedProducts[sku].qtd > 0) {
+            consumedList += `<li>${consumedProducts[sku].name} (${sku}): ${consumedProducts[sku].qtd}</li>`;
+        }
+    }
+    consumedList += '</ul>';
+
+
+    let detailHTML = `
+        <h4>Relatório Final do Job: ${job.name}</h4>
+        <p>Criado em: ${job.dateCreated}</p>
+        <p>Fechado em: ${job.dateClosed}</p>
+        
+        <h3 style="color: #007bff;">Custo Total Final: R$ ${totalCost.toFixed(2)}</h3>
+        
+        <h5>Materiais Consumidos (Saída Líquida):</h5>
+        ${consumedList}
+        
+        <h5>Custo Segmentado por Grupo:</h5>
+        <ul>
+    `;
+
+    for (const group in costByGroup) {
+        detailHTML += `<li>${group}: R$ ${costByGroup[group].toFixed(2)}</li>`;
+    }
+    
+    detailHTML += `</ul>`;
+    
+    document.getElementById('job-fechamento-detail').innerHTML = detailHTML;
+}
+
+// =================================================================
+// 11. SCANNER (MANTIDO)
+// =================================================================
+
+let barcodeCache = '';
+let barcodeTimeout;
+
+document.addEventListener('keydown', (e) => {
+    // Apenas captura entradas se a aplicação estiver ativa (não na tela de login)
+    if (!currentUser) return;
+
+    const activeElement = document.activeElement;
+
+    // Se o elemento ativo for 'estoque-sku-input' (Ação Rápida) ou 'conf-sku-input' (Conferência)
+    if (activeElement.id === 'estoque-sku-input' || activeElement.id === 'conf-sku-input') {
+        // Ignora teclas de controle (Shift, Ctrl, Alt, etc.)
+        if (e.key.length > 1 && e.key !== 'Enter') return; 
+
+        // Se for Enter, o código de barras foi finalizado
+        if (e.key === 'Enter') {
+            e.preventDefault(); // Impede o envio de formulário padrão
+            
+            clearTimeout(barcodeTimeout);
+
+            const scannedSKU = barcodeCache.toUpperCase().trim();
+            barcodeCache = ''; // Limpa o cache após processamento
+
+            if (scannedSKU.length > 3) {
+                // Se a Conferência estiver ativa, usa a função dela
+                if (activeElement.id === 'conf-sku-input') {
+                    activeElement.value = scannedSKU;
+                    checkProductConferencia(scannedSKU);
+                } 
+                // Se for Ação Rápida, usa a função dela
+                else if (activeElement.id === 'estoque-sku-input') {
+                    activeElement.value = scannedSKU;
+                    checkProductQuickView(scannedSKU);
+                }
+            }
+            return;
+        }
+
+        // Se for uma tecla de caractere (parte do código)
+        e.preventDefault(); // Previne que o caractere seja digitado no input imediatamente
+        barcodeCache += e.key;
+
+        // Reset do cache se houver pausa na digitação (tempo de um scanner lento)
+        clearTimeout(barcodeTimeout);
+        barcodeTimeout = setTimeout(() => {
+            barcodeCache = '';
+        }, 100); // 100ms de pausa = falha
+    }
+});
+
+
+// ============== LEITURA POR CÂMERA (QuaggaJS) ==============
+
+function startScanner() {
+    if (typeof Quagga === 'undefined') {
+        alert("Erro: Biblioteca QuaggaJS não carregada.");
+        return;
+    }
+
+    Quagga.init({
+        inputStream: {
+            name: "Live",
+            type: "LiveStream",
+            target: document.querySelector('#scanner-container'), 
+            constraints: {
+                facingMode: "environment"
+            }
+        },
+        decoder: {
+            readers: ["code_128_reader", "ean_reader", "upc_reader"]
+        }
+    }, function(err) {
+        if (err) {
+            console.error(err);
+            alert(`Erro ao iniciar a câmera: ${err.name}`);
+            return
+        }
+        Quagga.start();
+        isScanning = true;
+        console.log("QuaggaJS iniciado com sucesso.");
+    });
+
+    Quagga.onDetected(handleDetectedBarcode);
+}
+
+function handleDetectedBarcode(result) {
+    if (isScanning) {
+        Quagga.stop();
+        isScanning = false;
+
+        const code = result.codeResult.code.toUpperCase();
+        
+        const activeTab = document.querySelector('.tab-content.active');
+
+        if (activeTab && activeTab.id === 'conferencia') {
+            document.getElementById('conf-sku-input').value = code;
+            checkProductConferencia(code);
+        } else if (activeTab && activeTab.id === 'estoque') {
+            document.getElementById('estoque-sku-input').value = code;
+            checkProductQuickView(code);
+        } else {
+            alert(`Código de barras lido: ${code}`);
+        }
+
+        closeScannerModal();
+    }
+}
+
+function openScannerModal() {
+    document.getElementById('modal-scanner').style.display = 'flex';
+    startScanner();
+}
+
+function closeScannerModal() {
+    if (isScanning && typeof Quagga !== 'undefined') {
+        Quagga.stop();
+        isScanning = false;
+    }
+    document.getElementById('modal-scanner').style.display = 'none';
+}
+
+
+// =================================================================
+// INICIALIZAÇÃO
+// =================================================================
+ 
+window.onload = () => {
+    // Esconde todos os modais ao carregar
+    document.getElementById('modal-job-action').style.display = 'none';
+    document.getElementById('modal-edit-product').style.display = 'none';
+    if (document.getElementById('modal-scanner')) {
+        document.getElementById('modal-scanner').style.display = 'none';
+    }
+
+    console.log('Sistema Gaia Almoxarifado 1.2 Inicializado (Firebase ATIVO)');
+};
+</script> 
+</body>
+</html>
